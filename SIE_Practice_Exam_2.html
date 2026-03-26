@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SIE Practice Exam 2</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Georgia, serif; background: #f5f5f0; color: #222; font-size: 16px; line-height: 1.6; }
+  .header { background: #3b1a5c; color: white; padding: 24px 32px; }
+  .header h1 { font-size: 24px; font-weight: bold; }
+  .header p { font-size: 14px; opacity: 0.85; margin-top: 4px; }
+  .container { max-width: 860px; margin: 0 auto; padding: 24px 16px; }
+  .progress-bar-wrap { background: #ddd; border-radius: 8px; height: 8px; margin: 16px 0; }
+  .progress-bar { background: #3b1a5c; height: 8px; border-radius: 8px; transition: width 0.3s; }
+  .progress-text { font-size: 13px; color: #555; margin-bottom: 12px; }
+  .question-card { background: white; border-radius: 10px; border: 1px solid #ddd; padding: 24px; margin-bottom: 20px; }
+  .question-num { font-size: 12px; font-weight: bold; color: #3b1a5c; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+  .question-text { font-size: 16px; font-weight: bold; margin-bottom: 18px; line-height: 1.5; }
+  .option { display: block; width: 100%; text-align: left; background: #f9f9f9; border: 1.5px solid #ddd; border-radius: 8px; padding: 12px 16px; margin-bottom: 10px; cursor: pointer; font-size: 15px; transition: all 0.15s; }
+  .option:hover { background: #f0eafc; border-color: #3b1a5c; }
+  .option.correct { background: #e6f4ea; border-color: #2e7d32; color: #1b5e20; font-weight: bold; }
+  .option.incorrect { background: #fdecea; border-color: #c62828; color: #7f0000; }
+  .option.reveal { background: #e6f4ea; border-color: #2e7d32; color: #1b5e20; font-weight: bold; }
+  .option:disabled { cursor: default; }
+  .explanation { background: #f5f0ff; border-left: 4px solid #3b1a5c; padding: 12px 16px; border-radius: 0 8px 8px 0; margin-top: 14px; font-size: 14px; line-height: 1.6; display: none; }
+  .explanation.show { display: block; }
+  .chapter-label { font-size: 11px; color: #888; margin-bottom: 4px; }
+  .nav-btns { display: flex; justify-content: space-between; margin-top: 24px; gap: 12px; flex-wrap: wrap; }
+  .btn { padding: 12px 28px; border-radius: 8px; border: none; cursor: pointer; font-size: 15px; font-weight: bold; transition: background 0.15s; }
+  .btn-primary { background: #3b1a5c; color: white; }
+  .btn-primary:hover { background: #2a1244; }
+  .btn-secondary { background: #e0e0e0; color: #333; }
+  .btn-secondary:hover { background: #ccc; }
+  .score-card { background: white; border-radius: 12px; padding: 36px; text-align: center; border: 1px solid #ddd; }
+  .score-big { font-size: 64px; font-weight: bold; color: #3b1a5c; }
+  .score-label { font-size: 18px; color: #555; margin-top: 4px; }
+  .score-verdict { font-size: 20px; font-weight: bold; margin-top: 16px; }
+  .pass { color: #2e7d32; }
+  .fail { color: #c62828; }
+  .review-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(36px, 1fr)); gap: 6px; margin-top: 24px; }
+  .review-dot { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: bold; color: white; cursor: pointer; }
+  .dot-correct { background: #2e7d32; }
+  .dot-incorrect { background: #c62828; }
+  .dot-skip { background: #aaa; }
+  #exam-view { display: block; }
+  #score-view { display: none; }
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>SIE Practice Exam 2</h1>
+  <p>Securities Industry Essentials — 75 Questions | 105 Minutes</p>
+</div>
+<div class="container">
+  <div id="exam-view">
+    <div class="progress-text" id="progress-text">Question 1 of 75</div>
+    <div class="progress-bar-wrap"><div class="progress-bar" id="progress-bar" style="width:1.3%"></div></div>
+    <div id="question-area"></div>
+    <div class="nav-btns">
+      <button class="btn btn-secondary" id="btn-prev" onclick="navigate(-1)">← Previous</button>
+      <button class="btn btn-primary" id="btn-next" onclick="navigate(1)">Next →</button>
+      <button class="btn btn-primary" id="btn-finish" onclick="finish()" style="display:none;background:#2e7d32;">Finish Exam</button>
+    </div>
+  </div>
+  <div id="score-view">
+    <div class="score-card" id="score-card">
+      <div class="score-big" id="score-pct"></div>
+      <div class="score-label" id="score-fraction"></div>
+      <div class="score-verdict" id="score-verdict"></div>
+      <div style="margin-top:24px;font-size:14px;color:#555;">70% required to pass the SIE</div>
+      <div class="review-grid" id="review-grid"></div>
+      <button class="btn btn-primary" style="margin-top:24px;" onclick="reviewAnswers()">Review All Answers</button>
+      <button class="btn btn-secondary" style="margin-top:12px;margin-left:8px;" onclick="restartExam()">Restart Exam</button>
+    </div>
+    <div id="review-section" style="display:none; margin-top:24px;">
+      <button class="btn btn-secondary" onclick="backToScore()" style="margin-bottom:16px;">← Back to Score</button>
+      <div id="review-questions"></div>
+    </div>
+  </div>
+</div>
+<script>
+const questions = [
+  // Ch 1 Capital Markets
+  {q:"Which of the following best describes the fourth market?",ch:"Ch.1 Capital Markets",opts:["Trading between broker-dealers and retail investors","Electronic trading between institutional investors without broker intermediaries","Exchange-listed stocks traded OTC","Foreign securities traded in US markets"],ans:1,exp:"The fourth market is direct trading between institutional investors, bypassing broker-dealer intermediaries entirely, using systems like ECNs."},
+  {q:"A broker-dealer acting as a principal differs from acting as an agent because when acting as a principal the BD",ch:"Ch.1 Capital Markets",opts:["Earns a commission from the customer","Matches a buyer and seller for a fee","Buys or sells from its own account and earns a markup or markdown","Acts as an intermediary in the primary market only"],ans:2,exp:"Acting as principal means the BD buys/sells from its own inventory and earns a markup (when selling) or markdown (when buying). Acting as agent means matching buyers and sellers for a commission."},
+  {q:"Prime brokerage services allow an institutional investor such as a hedge fund to",ch:"Ch.1 Capital Markets",opts:["Trade securities directly on exchanges without a broker","Receive a single consolidated set of reports while using multiple executing brokers","Avoid all regulatory requirements applicable to broker-dealers","Issue new securities directly to the public"],ans:1,exp:"Prime brokerage provides a central clearing/reporting hub. Hedge funds may use multiple executing brokers but receive one consolidated statement from the prime broker."},
+  {q:"Which of the following entities is NOT involved in clearing and settlement?",ch:"Ch.1 Capital Markets",opts:["NSCC (National Securities Clearing Corp)","DTCC (Depository Trust and Clearing Corp)","OCC (Options Clearing Corp)","MSRB (Municipal Securities Rulemaking Board)"],ans:3,exp:"MSRB sets rules for municipal securities but does NOT clear or settle trades. DTCC/NSCC clears equities and bonds, and OCC clears options."},
+  {q:"An accredited investor for private placement purposes must have a net worth of at least",ch:"Ch.1 Capital Markets",opts:["$500,000 excluding primary residence","$1 million excluding primary residence, or $200,000 individual/$300,000 joint annual income for 2 years","$5 million in liquid assets","$100,000 in annual income for each of the past 3 years"],ans:1,exp:"Accredited investors: $1M net worth (excluding primary residence) OR $200K individual/$300K joint income for the past 2 years with expectation of same. Remember: 1, 2, 3."},
+  {q:"ECNs (Electronic Communication Networks) are best described as",ch:"Ch.1 Capital Markets",opts:["Traditional exchanges with physical trading floors","Electronic systems that match buyers and sellers directly, competing with traditional exchanges","Clearing corporations that settle trades electronically","Government systems that regulate trading activity"],ans:1,exp:"ECNs are electronic platforms that bring buyers and sellers together directly, competing with traditional exchanges like NYSE. Examples include ARCA and BATS."},
+  {q:"Custodians in the securities industry are primarily responsible for",ch:"Ch.1 Capital Markets",opts:["Executing trades at the best available price","Safekeeping of customer securities, typically in book-entry form","Creating new securities for issuers","Enforcing FINRA and SEC regulations"],ans:1,exp:"Custodians (typically banks) hold securities safely on behalf of clients, usually in book-entry (electronic) form rather than physical certificates."},
+  {q:"Which of the following best describes an introducing firm?",ch:"Ch.1 Capital Markets",opts:["A firm that maintains its own clearing operations","A firm that solicits trades and customer accounts but contracts with a clearing firm for settlement","A firm that specializes in underwriting new issues","A firm that only executes government securities transactions"],ans:1,exp:"An introducing (non-clearing) firm handles customer contact and trade solicitation but contracts with a clearing firm to handle settlement, custody, and processing of trades."},
+  // Ch 2 Regulations
+  {q:"The Maloney Act of 1938 established",ch:"Ch.2 Regulations",opts:["The SEC as the primary securities regulator","FINRA as the primary SRO for the OTC market","The MSRB to regulate municipal securities dealers","SIPC to protect investors from broker-dealer failures"],ans:1,exp:"The Maloney Act of 1938 added Section 15A to the Exchange Act, which authorized the creation of registered national securities associations — which became FINRA (originally NASD) as the SRO for OTC markets."},
+  {q:"A Suspicious Activity Report (SAR) must be filed when a transaction is suspected of involving money laundering of at least",ch:"Ch.2 Regulations",opts:["$3,000","$5,000","$10,000","$25,000"],ans:1,exp:"SARs are filed for suspicious transactions of $5,000 or more. CTRs (Currency Transaction Reports) are filed for cash transactions of $10,000 or more."},
+  {q:"FINRA's Conduct Rules govern",ch:"Ch.2 Regulations",opts:["Disciplinary procedures for rule violations","Trading and settlement procedures","Interaction between customers and firms regarding compensation, communication, and sales practices","State licensing requirements for registered representatives"],ans:2,exp:"FINRA's Conduct Rules cover how firms interact with customers — communication, compensation, suitability, and sales practice requirements. The UPC governs trading/settlement; COP covers disciplinary procedures."},
+  {q:"The Investment Company Act of 1940 requires that an investment company have a minimum of how many shareholders and assets?",ch:"Ch.2 Regulations",opts:["50 shareholders and $100,000 in assets","100 shareholders and $100,000 in assets","500 shareholders and $1 million in assets","25 shareholders and $500,000 in assets"],ans:1,exp:"Under the Investment Company Act of 1940, a company must have at least 100 shareholders and a minimum of $100,000 in assets to register as an investment company."},
+  {q:"Under the Consumer Telephone Protection Act of 1991, telephone solicitations may be made between the hours of",ch:"Ch.2 Regulations",opts:["7:00 AM to 10:00 PM in the customer's time zone","8:00 AM to 9:00 PM in the customer's time zone","9:00 AM to 8:00 PM in the Eastern time zone","8:00 AM to 8:00 PM in the customer's time zone"],ans:1,exp:"The TCPA allows solicitation calls only between 8:00 AM and 9:00 PM in the CUSTOMER's time zone. Firms must also maintain do-not-call lists."},
+  {q:"The USA PATRIOT Act of 2001 primarily addresses",ch:"Ch.2 Regulations",opts:["Insider trading prevention","Anti-money laundering (AML) requirements","Mutual fund disclosure requirements","State securities registration"],ans:1,exp:"The USA PATRIOT Act of 2001 strengthened AML requirements for financial institutions, requiring Customer Identification Programs (CIP) and enhanced due diligence to detect and prevent money laundering."},
+  {q:"Written Supervisory Procedures (WSPs) are required to be maintained by",ch:"Ch.2 Regulations",opts:["All registered representatives","All broker-dealer member firms","Only firms with more than 50 registered reps","Only clearing firms and prime brokers"],ans:1,exp:"All broker-dealer member firms must maintain WSPs — written policies and procedures that supervisors use to monitor compliance with applicable rules and regulations."},
+  // Ch 3 Equity
+  {q:"Which type of preferred stock gives shareholders the right to receive additional dividends if the company performs well beyond a specified level?",ch:"Ch.3 Equity",opts:["Callable preferred stock","Cumulative preferred stock","Participating preferred stock","Convertible preferred stock"],ans:2,exp:"Participating preferred stock allows holders to potentially receive ADDITIONAL dividends above the stated rate if the company has strong earnings — they participate in the company's success."},
+  {q:"Under Rule 144, the volume limitation for selling restricted or control stock is the GREATER of",ch:"Ch.3 Equity",opts:["1% of outstanding shares or 5% of average weekly volume","1% of shares outstanding or the stock's average weekly trading volume over the past 4 weeks","5% of outstanding shares or 1% of weekly volume","2% of outstanding shares or the prior week's trading volume"],ans:1,exp:"Rule 144 volume limits: the GREATER of 1% of shares outstanding OR the stock's average weekly trading volume for the past 4 weeks (over a 90-day filing period)."},
+  {q:"Callable preferred stock gives the issuer the right to",ch:"Ch.3 Equity",opts:["Convert preferred shares into common shares at any time","Repurchase the preferred stock at a specified price at a future date","Pay dividends in the form of additional shares","Vote in shareholder elections on behalf of preferred holders"],ans:1,exp:"Callable preferred stock gives the ISSUER (not the investor) the right to call back (repurchase) the shares at a specified call price on or after a specified date."},
+  {q:"Blue-chip stocks are best characterized as stocks of",ch:"Ch.3 Equity",opts:["Small companies with high growth potential","Well-established, stable companies with a long record of earnings and dividends","Companies in cyclical industries that track the business cycle","Foreign companies traded on US exchanges"],ans:1,exp:"Blue-chip stocks are major, well-established companies with long records of stable earnings and dividends. Examples include large-cap companies in the Dow Jones Industrial Average."},
+  {q:"Statutory voting gives each shareholder",ch:"Ch.3 Equity",opts:["One vote per share per director election with the ability to concentrate votes on one candidate","One vote per share per director position — votes cannot be concentrated on one candidate","One vote per shareholder regardless of shares owned","No voting rights for routine corporate matters"],ans:1,exp:"In statutory voting, each shareholder gets 1 vote per share per director position — they CANNOT concentrate votes. In cumulative voting, shareholders can accumulate and concentrate all votes on one candidate."},
+  // Ch 4 Debt
+  {q:"Accrued interest on corporate and municipal bonds is calculated using which day-count convention?",ch:"Ch.4 Debt",opts:["Actual/365","30/360","Actual/Actual","30/365"],ans:1,exp:"Corporate and municipal bonds use 30/360 day-count convention (assumes 30-day months and 360-day years). U.S. Government securities (T-notes, T-bonds) use actual/actual or 30/365."},
+  {q:"A bond with a conversion ratio of 25:1 and an underlying stock price of $48 per share has a conversion value of",ch:"Ch.4 Debt",opts:["$1,000","$1,100","$1,200","$1,300"],ans:2,exp:"Conversion value = conversion ratio × stock price = 25 × $48 = $1,200. Since this exceeds the par value of $1,000, the bond is 'in the money' and conversion would be advantageous."},
+  {q:"Interest rate risk affects long-term bonds more than short-term bonds because",ch:"Ch.4 Debt",opts:["Long-term bonds have higher default risk","Long-term bond prices fluctuate more in response to interest rate changes","Long-term bonds always have lower coupon rates","Short-term bonds have no interest rate risk"],ans:1,exp:"The longer the maturity, the more sensitive a bond's price is to interest rate changes (duration). Short-term bonds reprice quickly; long-term bonds are 'locked in' to their coupon for longer, so their prices move more."},
+  {q:"A debenture is a type of corporate bond that is",ch:"Ch.4 Debt",opts:["Secured by real estate collateral","Backed only by the full faith and credit (general creditworthiness) of the issuer","Guaranteed by a third party","Convertible into equity at the bondholder's option"],ans:1,exp:"A debenture is an unsecured bond backed only by the issuer's general creditworthiness. It is NOT backed by specific collateral. In liquidation, secured creditors are paid before debenture holders."},
+  {q:"In the order of liquidation for a corporation, which of the following is paid LAST?",ch:"Ch.4 Debt",opts:["Secured creditors","General creditors including debenture holders","Preferred stockholders","Common stockholders"],ans:3,exp:"Order of liquidation: 1) Secured creditors, 2) Administrative expense claims (taxes, attorneys), 3) General creditors (debentures), 4) Subordinated creditors, 5) Preferred stockholders, 6) Common stockholders (last)."},
+  // Ch 5 Types of Debt
+  {q:"Treasury STRIPS are created by",ch:"Ch.5 Types of Debt",opts:["The Federal Reserve buying T-notes in the open market","Separating the coupon and principal payments of T-notes and T-bonds and selling them as zero-coupon securities","Combining multiple mortgage loans into a single government-backed security","Issuing short-term discount notes to fund government cash flow needs"],ans:1,exp:"STRIPS (Separate Trading of Registered Interest and Principal of Securities) are created by stripping T-notes/T-bonds and selling the individual coupon payments and principal as separate zero-coupon securities."},
+  {q:"General Obligation (GO) bonds issued by municipalities are backed by",ch:"Ch.5 Types of Debt",opts:["Revenue from a specific project such as a toll road","The full taxing power of the municipality and are subject to a debt ceiling","Private insurance guarantees","Federal government backing through HUD"],ans:1,exp:"GO bonds are backed by the full faith and TAXING POWER of the municipality. They are subject to a debt ceiling and usually require voter approval. Revenue bonds have no debt ceiling and are backed only by project revenues."},
+  {q:"Which of the following money market instruments is used to facilitate foreign trade?",ch:"Ch.5 Types of Debt",opts:["Commercial paper","Repurchase agreement (repo)","Bankers' acceptance (BA)","Negotiable CD"],ans:2,exp:"Bankers' acceptances are short-term instruments used to finance foreign trade. A bank 'accepts' (guarantees) a time draft, making it a marketable money market instrument."},
+  {q:"FHLMC (Freddie Mac) differs from GNMA (Ginnie Mae) in that FHLMC",ch:"Ch.5 Types of Debt",opts:["Is fully backed by the U.S. government's full faith and credit","Is a government-sponsored enterprise (GSE) and issues fully taxable mortgage-backed bonds not backed by full faith and credit","Issues only municipal bonds","Is primarily focused on agricultural loans"],ans:1,exp:"Freddie Mac is a GSE — it is NOT fully backed by the U.S. government. Only GNMA has the full faith and credit backing. FHLMC issues fully taxable mortgage-backed bonds and focuses on federally insured savings institutions."},
+  {q:"A variable rate demand obligation (VRDO) is best described as",ch:"Ch.5 Types of Debt",opts:["A long-term bond with a fixed interest rate that cannot be changed","A long-term security marketed as a short-term investment with an adjustable interest rate and a put feature allowing the holder to sell back to the issuer","A U.S. Treasury instrument that adjusts for inflation","A short-term commercial paper instrument with a maximum 270-day maturity"],ans:1,exp:"VRDOs are long-term instruments (but marketed as short-term) with periodically adjusted interest rates. They have a 'put' feature allowing holders to tender (sell back) the security to the issuer at par plus accrued interest."},
+  // Ch 6 Returns
+  {q:"An investor buys a 7% bond at par. After one year, market interest rates rise to 9%. The bond's price will",ch:"Ch.6 Returns",opts:["Increase because higher rates make bonds more attractive","Decrease because the bond now pays less than the market rate","Remain unchanged because the coupon is fixed","Increase because the bond was purchased at par"],ans:1,exp:"Bond prices and interest rates move inversely. If the bond pays 7% and market rates rise to 9%, investors can get better deals elsewhere — so the existing 7% bond must fall in price to compete."},
+  {q:"The Dow Jones Industrial Average (DJIA) tracks",ch:"Ch.6 Returns",opts:["The 500 largest companies on the NYSE and Nasdaq","30 major blue-chip companies","All publicly traded U.S. companies","2,000 small-cap companies"],ans:1,exp:"The DJIA tracks 30 significant blue-chip companies. The S&P 500 tracks the 500 largest companies. The Wilshire 5000 tracks all public U.S. companies. The Russell 2000 tracks 2,000 small-cap companies."},
+  {q:"Dollar Cost Averaging (DCA) is an investment strategy in which the investor",ch:"Ch.6 Returns",opts:["Invests a lump sum at the lowest possible market price","Invests a fixed dollar amount at regular intervals regardless of price","Buys more shares when prices are high and fewer when prices are low","Matches any market gains with equal additional investment"],ans:1,exp:"DCA involves investing a fixed dollar amount at regular intervals. When prices are low, you buy more shares; when prices are high, you buy fewer. This reduces the impact of volatility over time."},
+  // Ch 7 Mutual Funds
+  {q:"The diversification requirement under the Investment Company Act of 1940 states that a diversified fund must have at least 75% of assets invested such that",ch:"Ch.7 Mutual Funds",opts:["No single investment exceeds 5% of total assets and no more than 10% of any one company's voting stock is owned","No single investment exceeds 10% of total assets and no more than 5% of any one company's voting stock is owned","No more than 50% is invested in any one sector","All investments must be in SEC-registered securities"],ans:0,exp:"Under the '40 Act, a diversified fund must invest at least 75% of assets so that: (a) no more than 5% is in any single issuer, and (b) no more than 10% of any one company's voting stock is owned."},
+  {q:"Which of the following is NOT an advantage of investing in mutual funds?",ch:"Ch.7 Mutual Funds",opts:["Professional management","Diversification","Intraday trading flexibility","Recordkeeping and automatic reinvestment"],ans:2,exp:"Mutual fund shares can only be purchased/redeemed at end-of-day NAV — there is NO intraday trading. ETFs trade intraday on exchanges. Diversification, professional management, and recordkeeping ARE advantages."},
+  {q:"Rights of Accumulation (ROAs) allow a mutual fund investor to",ch:"Ch.7 Mutual Funds",opts:["Reinvest dividends at NAV without a sales charge","Receive quantity discounts on new purchases based on the TOTAL value of prior investments in the fund family","Lock in a reduced sales charge for all future purchases for 13 months","Transfer between fund families without a sales charge"],ans:1,exp:"ROAs allow investors to count the TOTAL cumulative value of investments within a fund family toward breakpoint thresholds — so past investments help current investors reach the next breakpoint level."},
+  {q:"The exchange privilege for mutual funds allows shareholders to",ch:"Ch.7 Mutual Funds",opts:["Exchange fund shares for individual stocks without tax consequences","Transfer between funds within the same fund family, though the IRS treats it as a taxable sale and purchase","Avoid capital gains taxes when switching between fund families","Exchange Class A shares for Class B shares within the same fund"],ans:1,exp:"The exchange privilege allows transfers between funds in the SAME family. However, the IRS treats it as a sale of one fund and purchase of another — potentially triggering taxable gains."},
+  {q:"A closed-end investment company differs from an open-end fund (mutual fund) in that a closed-end fund",ch:"Ch.7 Mutual Funds",opts:["Continuously issues new shares at NAV plus a sales charge","Trades on exchanges in the secondary market at market prices that may differ from NAV","Is passively managed with no portfolio manager","Only invests in government securities"],ans:1,exp:"Closed-end funds issue a fixed number of shares in an IPO, then trade on exchanges. Their price is determined by supply and demand, which can differ from NAV (at discount or premium). Open-end funds continuously issue shares at NAV."},
+  // Ch 8 Annuities/529
+  {q:"A 403(b) plan is a tax-deferred retirement plan available to",ch:"Ch.8 Annuities",opts:["All private sector employees","Self-employed individuals only","Employees of public schools and nonprofit organizations (501(c)(3))","Federal government employees only"],ans:2,exp:"403(b) plans are tax-deferred retirement plans for employees of public schools, non-profits, and 501(c)(3) charitable organizations. The 401(k) is for private sector employees."},
+  {q:"A non-qualified variable annuity is funded with",ch:"Ch.8 Annuities",opts:["Pre-tax dollars (like a traditional IRA)","After-tax dollars; growth is tax-deferred; earnings are taxed as ordinary income at withdrawal","Pre-tax dollars; withdrawals are tax-free after age 59½","After-tax dollars; all withdrawals are tax-free at any age"],ans:1,exp:"Non-qualified annuities are funded with AFTER-TAX money. Growth is tax-deferred. When withdrawn, the EARNINGS portion (not the principal) is taxed as ordinary income. No capital gains treatment."},
+  {q:"Under the joint and last survivor annuity payout option",ch:"Ch.8 Annuities",opts:["Payments are made to the annuitant for life; when they die, the beneficiary receives a lump sum","Payments continue as long as either annuitant is alive; stop when the last survivor dies","Payments are guaranteed for a minimum period even if both annuitants die","The surviving spouse receives double the original payment amount"],ans:1,exp:"Joint and last survivor pays as long as EITHER person is alive. When the LAST survivor dies, payments stop. No money goes to heirs. This option is common for married couples."},
+  {q:"If a variable annuity contract owner dies during the accumulation phase, the beneficiary receives",ch:"Ch.8 Annuities",opts:["The current market value only, regardless of what was invested","The greater of the total amount invested or the current market value","A fixed death benefit equal to $500,000 per person","Only the premiums paid, with no growth included"],ans:1,exp:"During accumulation, variable annuity death benefits pay the GREATER of the total amount invested (premiums paid) or the current market value. This protects against market losses at death."},
+  {q:"A Section 529A (ABLE) account is designed for",ch:"Ch.8 Annuities",opts:["High-income individuals seeking tax-deferred growth","Disabled individuals whose disability began before age 26","Children under 18 saving for college expenses","Self-employed individuals funding retirement"],ans:1,exp:"ABLE accounts (529A) allow disabled individuals to save tax-advantaged funds. The disability must have begun before age 26. Contributions are limited to $19,000/year and earnings are tax-free."},
+  // Ch 9 Alternative Investments
+  {q:"An oil and gas exploratory program (wildcatting) is considered",ch:"Ch.9 Alt Investments",opts:["The lowest-risk type of oil and gas DPP because established wells are used","The highest-risk type of oil and gas DPP because wells are drilled in unproven areas","A moderate-risk program that combines proven and unproven areas","A risk-free program because the government guarantees oil production"],ans:1,exp:"Exploratory (wildcat) programs drill in unproven areas searching for new oil/gas fields. They carry the HIGHEST RISK among oil and gas DPPs. Income programs (established wells) carry the lowest risk."},
+  {q:"Equity REITs primarily generate income from",ch:"Ch.9 Alt Investments",opts:["Interest earned on mortgage loans","Rental income from owning commercial and residential properties","Trading securities in the secondary market","Government grants and subsidies"],ans:1,exp:"Equity REITs own actual properties (shopping malls, office buildings, apartments) and generate income primarily from rents. Mortgage REITs earn income from the spread on mortgage loans. Hybrid REITs do both."},
+  {q:"A leveraged ETF seeks to deliver",ch:"Ch.9 Alt Investments",opts:["The inverse of the index's performance","The same performance as the index with no leverage","2x or 3x the daily performance of its benchmark index","A guaranteed minimum return plus index exposure"],ans:2,exp:"Leveraged ETFs use derivatives and debt to multiply the daily performance of an index — typically 2x or 3x. They reset daily, so long-term performance can diverge significantly from 2x or 3x the index return over time."},
+  {q:"Exchange Traded Notes (ETNs) differ from Exchange Traded Funds (ETFs) in that ETNs",ch:"Ch.9 Alt Investments",opts:["Hold a basket of securities in a trust structure","Are debt securities (unsecured notes) issued by a bank, not backed by a portfolio of assets","Are passively managed and track an index with lower costs","Are only available to institutional investors"],ans:1,exp:"ETNs are UNSECURED debt securities issued by financial institutions. They promise to pay a return linked to an index but are backed only by the issuer's creditworthiness, not a portfolio of assets (unlike ETFs)."},
+  // Ch 11 Offerings
+  {q:"A best-efforts, all-or-none underwriting agreement means",ch:"Ch.11 Offerings",opts:["The syndicate must sell all shares or the entire offering is cancelled","The syndicate sells as many shares as possible and returns unsold shares to the issuer","The syndicate guarantees a minimum price for all shares","The underwriter bears the full risk of any unsold shares"],ans:0,exp:"In best-efforts all-or-none, if the entire issue cannot be sold, the offering is CANCELLED and money is returned to investors. This is different from best-efforts (just sell what you can) or firm commitment."},
+  {q:"Regulation A (Reg A) allows an issuer to raise up to how much without full SEC registration?",ch:"Ch.11 Offerings",opts:["$5 million","$50 million","$75 million","$100 million"],ans:2,exp:"Regulation A (Tier 2) allows companies to raise up to $75 million in a 12-month period with simplified disclosure requirements — less burdensome than a full SEC registration."},
+  {q:"Rule 147 intrastate offering exemption is available when at least what percentage of the issuer's revenues, assets, and proceeds are within one state?",ch:"Ch.11 Offerings",opts:["51%","75%","80%","100%"],ans:2,exp:"Rule 147/147A requires that 80% of the issuer's revenues, assets, and proceeds from the offering come from or be used within one state. Securities cannot be resold to out-of-state investors for 6 months."},
+  {q:"The official statement for a municipal bond offering is similar to a prospectus and is filed through",ch:"Ch.11 Offerings",opts:["The SEC's EDGAR database","FINRA's BrokerCheck system","EMMA (Electronic Municipal Market Access) under MSRB Rule G-32","The U.S. Treasury Direct system"],ans:2,exp:"Municipal bonds don't require SEC registration, but the official statement is submitted to EMMA (MSRB's data portal) under Rule G-32. Customers can receive copies from their broker-dealer."},
+  {q:"A PIPE (Private Investment in Public Equity) transaction involves",ch:"Ch.11 Offerings",opts:["A public company issuing registered securities to retail investors","A public company selling unregistered (restricted) securities to accredited investors quickly for needed capital","A private company going public through a direct listing","An investment bank underwriting a secondary offering"],ans:1,exp:"A PIPE allows a public company to quickly raise capital by selling UNREGISTERED (restricted) securities to accredited investors (hedge funds, mutual funds). The securities are later resold under Rule 144 or 144A."},
+  // Ch 12 Orders
+  {q:"A buy stop order placed at $55 on a stock currently trading at $50 will be triggered when",ch:"Ch.12 Orders",opts:["The stock falls to $55","The stock rises to $55 or higher","The stock trades exactly at $55 with no movement","The market opens above $55"],ans:1,exp:"Buy stop orders are placed ABOVE the current market price. They trigger when the stock rises to or through the stop price. Used to protect profits in short positions or establish long positions on breakouts."},
+  {q:"A stop-limit order differs from a regular stop order in that after the trigger price is reached",ch:"Ch.12 Orders",opts:["It becomes a market order that will fill at the best available price","It becomes a limit order that will only fill at or better than the specified limit price","It automatically cancels if not filled within 30 seconds","It reverts to a market order after the close of trading"],ans:1,exp:"A stop-limit becomes a LIMIT order (not a market order) once triggered. This means there's a risk of non-execution if the stock gaps past the limit price — unlike a regular stop which becomes a market order."},
+  {q:"The term 'SLOBS' in order placement refers to",ch:"Ch.12 Orders",opts:["Stop-Loss Orders Below Support","Sell Limits and Buy Stops — orders placed above the current market price","Stop-Loss, Order, Buy, Sell orders for options","Short, Long, Open, Buy, Sell orders"],ans:1,exp:"SLOBS = Sell Limits and Buy Stops are placed ABOVE the current market price. BLISS = Buy Limits and Sell Stops are placed BELOW the current market price."},
+  {q:"Interpositioning is prohibited because",ch:"Ch.12 Orders",opts:["It creates excessive trading in customer accounts","It inserts an unnecessary third party between a customer and the best market, generally disadvantaging the customer","It allows broker-dealers to trade before customers","It involves the use of stop orders in volatile markets"],ans:1,exp:"Interpositioning inserts a third party unnecessarily between a customer and the best available market, generally resulting in worse prices for the customer. It is prohibited unless the firm can show it benefited the customer."},
+  // Ch 13 Settlement & Corporate Actions
+  {q:"Cash settlement trades settle",ch:"Ch.13 Settlement",opts:["T+1","T+2","Same day as the trade (T+0)","T+3"],ans:2,exp:"Cash settlement trades settle on the SAME DAY (trade date). This is different from regular way settlement (T+1 for stocks). Cash settlement is rare and must be agreed upon by both parties."},
+  {q:"In a tender offer, a company offers to purchase shares from existing shareholders",ch:"Ch.13 Settlement",opts:["At a price below the current market price to take the company private","At a fixed price, usually above the current market price, to acquire a controlling interest","At the NAV of the company's assets per share","At the par value of the shares being tendered"],ans:1,exp:"Tender offers are typically made at a PREMIUM to the current market price to incentivize shareholders to sell. The offer is made for a specific number of shares for a limited time period."},
+  {q:"Securities held in 'street name' means they are registered in",ch:"Ch.13 Settlement",opts:["The customer's own name directly on the transfer agent's records","The name of the broker-dealer on behalf of the customer","The name of the DTCC as the central depositor","The DTC's nominee name, Cede & Co."],ans:1,exp:"Street name means securities are held in the name of the BROKER-DEALER on behalf of the customer. This facilitates easy transfer and settlement. Customers can vote by proxy."},
+  // Ch 14 Customer Accounts
+  {q:"A Coverdell Education Savings Account (ESA) allows contributions of up to",ch:"Ch.14 Accounts",opts:["$5,000 per year","$2,000 per year","$10,000 per year","$19,000 per year"],ans:1,exp:"Coverdell ESAs allow up to $2,000 per year in after-tax contributions. Earnings grow tax-free and withdrawals for qualified education expenses are tax-free. Funds must be used by age 30."},
+  {q:"Under the Uniform Gifts to Minors Act (UGMA), which of the following is true?",ch:"Ch.14 Accounts",opts:["There is a $19,000 annual gift tax exclusion limit per donor","There can be multiple custodians for one minor's account","The custodian can maintain control of assets past the minor's 18th birthday indefinitely","The custodian cannot invest in options or margin because the account is for a minor"],ans:3,exp:"UGMA accounts (for minors) restrict the custodian from investing in options on margin because these are considered speculative. UGMA allows 1 custodian and 1 minor — funds transfer at age of majority (18 or 21 depending on state)."},
+  {q:"For a Roth IRA, which of the following is correct?",ch:"Ch.14 Accounts",opts:["Contributions are tax-deductible and withdrawals are taxed as ordinary income","Contributions are after-tax; qualified withdrawals are tax-free; no required minimum distributions during the owner's lifetime","Required minimum distributions must begin at age 73","Contributions can be made from any type of income including investment income"],ans:1,exp:"Roth IRA: after-tax contributions, tax-free qualified withdrawals (account 5+ years old, owner 59½+), and NO RMDs during the owner's lifetime. Traditional IRA has deductible contributions and taxable withdrawals with RMDs at 73."},
+  {q:"Which of the following accounts requires the opening of a margin account (in addition to a basic customer application) to open?",ch:"Ch.14 Accounts",opts:["Cash account for an individual","UGMA custodial account","Options account","IRAs for retirement savings"],ans:2,exp:"Options accounts require a special Options Account Agreement (DATO: Disclosure, Approval, Time, Options) with a 15-calendar-day window. Margin accounts are also separate from cash accounts and require the margin agreement."},
+  {q:"Trusted Contact Person rules require broker-dealers to",ch:"Ch.14 Accounts",opts:["Obtain a trusted contact when opening any new customer account and share information with them when concerns arise","Appoint a trusted contact as account beneficiary automatically","Only obtain trusted contacts for accounts of customers over 65","Require trusted contacts to be immediate family members only"],ans:0,exp:"When opening new accounts, BDs must make a reasonable effort to obtain a trusted contact person (name, contact info). The BD can share account info with the trusted contact if there are concerns about exploitation or incapacity."},
+  // Ch 15 Compliance
+  {q:"Regulation Best Interest (Reg BI) requires broker-dealers dealing with retail customers to",ch:"Ch.15 Compliance",opts:["Act in the customer's best interest when making recommendations, not just suitability","Only recommend securities listed on major exchanges","Obtain written approval from a supervisor before any recommendation","Provide monthly account statements to all customers"],ans:0,exp:"Reg BI requires BDs to act in the BEST INTEREST of retail customers when making recommendations — a higher standard than just 'suitability.' It requires disclosure of conflicts of interest."},
+  {q:"Under SEC record-keeping requirements, customer complaints must be retained for",ch:"Ch.15 Compliance",opts:["2 years","3 years","4 years","6 years"],ans:2,exp:"Customer complaints must be retained for 4 years. General ledgers, blotters = 6 years. Most books/records = 3 years. AML/SAR/CTR records = 5 years."},
+  {q:"Under FINRA Rule 2165, a temporary hold on a senior investor's account due to suspected financial exploitation can last a maximum of",ch:"Ch.15 Compliance",opts:["15 business days with one possible extension","15 business days initially, then up to 10 more, then potentially 30 more — maximum 55 business days","30 calendar days with no extensions","60 calendar days with court approval"],ans:1,exp:"Rule 2165 temporary hold: initial 15 business days → extend 10 more days → extend 30 more days if still suspected = maximum 55 business days total."},
+  // Ch 16 Prohibited Activities
+  {q:"Backing away is a prohibited practice in which a broker-dealer",ch:"Ch.16 Prohibited",opts:["Fails to honor a firm quote it has publicly displayed","Trades ahead of a customer order","Spreads false rumors about a company's earnings","Sells securities not yet registered with the SEC"],ans:0,exp:"Backing away = a firm refuses to honor (backs away from) a firm bid or offer it has publicly displayed. Market makers are obligated to honor their quotes."},
+  {q:"Selling away occurs when a registered representative",ch:"Ch.16 Prohibited",opts:["Sells securities short without borrowing them","Sells securities outside of the firm without authorization, typically for private placements","Recommends a security from a competing firm","Sells customer securities without obtaining prior authorization"],ans:1,exp:"Selling away = an RR sells (or solicits) securities transactions outside the firm without the firm's knowledge or approval. This is a serious violation that can result in termination and regulatory action."},
+  {q:"The Pump and Dump scheme involves",ch:"Ch.16 Prohibited",opts:["Artificially driving up a stock's price through false positive statements, then selling at inflated prices","Buying and immediately selling the same security to create artificial trading volume","Failing to disclose conflicts of interest when recommending a security","Trading based on material, non-public information from a company insider"],ans:0,exp:"Pump and dump = artificially inflate a stock's price through false/misleading statements (pump), then sell at the inflated price (dump), leaving other investors with losses. This is market manipulation."},
+  {q:"Under FINRA rules, an RR may share in gains and losses in a customer's account only if",ch:"Ch.16 Prohibited",opts:["The customer has signed a discretionary trading authorization","The RR has contributed financially to the account and the customer has given written consent","The RR is a principal at the firm","The account has been open for more than 2 years"],ans:1,exp:"Sharing in customer accounts requires: 1) The RR contributes financially to the account, AND 2) the customer gives written consent. The RR's share of gains/losses must be proportionate to their financial contribution."},
+  // Ch 17 SRO
+  {q:"The Central Registration Depository (CRD) contains",ch:"Ch.17 SRO",opts:["A database of all publicly traded companies and their financial disclosures","Disciplinary history, employment records, and registration information for registered representatives","All customer account information for broker-dealer compliance","Only information about firms, not individual registered representatives"],ans:1,exp:"The CRD is a FINRA-maintained database containing employment history, disciplinary actions, customer complaints, and registration information for all registered individuals in the securities industry."},
+  {q:"The Form U5 is filed when",ch:"Ch.17 SRO",opts:["A new employee is hired at a broker-dealer","A registered representative leaves a firm (termination, resignation, or death)","An RR updates their address or personal information","A BD applies for a new license in a state"],ans:1,exp:"Form U5 is filed when a registered person LEAVES a firm. Form U4 is filed when someone registers with a firm or updates information. U5 is the 'goodbye' form — filed upon departure for any reason."},
+  {q:"During a period of inactive status (CE not completed), a registered representative",ch:"Ch.17 SRO",opts:["Can continue to function in all capacities but cannot generate commissions","Cannot perform functions requiring registration and cannot contact previous customers","May continue working but must be supervised by a principal at all times","Is automatically terminated after 90 days of inactivity"],ans:1,exp:"During inactive status: the RR CANNOT perform functions requiring registration and cannot contact previous customers. They are not terminated — just inactive. Completing CE restores active status."},
+  // Ch 18 Employee Conduct
+  {q:"MSRB Rule G-37 limits political contributions by municipal securities professionals to",ch:"Ch.18 Employee",opts:["$100 per election per candidate","$250 per election per candidate","$500 per year in total","$1,000 per candidate per year"],ans:1,exp:"MSRB Rule G-37 limits political contributions from municipal securities professionals to $250 per election per official or candidate they can vote for. Making contributions above this amount can result in a 2-year ban on municipal business."},
+  {q:"House incentive programs allow broker-dealers to",ch:"Ch.18 Employee",opts:["Pay registered representatives bonuses that are not disclosed to customers","Create internal sales programs with cash incentives, merchandise, meals, and trips","Give unlimited gifts to their best customers","Bypass FINRA's annual gift limit for institutional clients"],ans:1,exp:"House incentive programs are internal sales programs created by BDs to incentivize their own RRs. These can include cash, merchandise, vacation trips, meals, and lodging — without a per-person dollar limit since it's intra-firm."},
+  {q:"An RR who had an account open at another broker-dealer BEFORE joining their current firm",ch:"Ch.18 Employee",opts:["Must immediately close the outside account upon joining the new firm","Must obtain written consent from the current employer within 30 days to maintain the account","May keep the account open without any notification requirements","Must transfer all assets to the new firm within 60 days"],ans:1,exp:"For previously opened accounts at other BDs: the RR must notify and obtain written consent from their current employer within 30 days of becoming associated with the firm."},
+  // Ch 19 Economics
+  {q:"When the Federal Reserve conducts open market operations by BUYING government securities",ch:"Ch.19 Economics",opts:["Money supply decreases and interest rates rise","Money supply increases and interest rates fall","The discount rate automatically increases","Commercial bank reserve requirements increase"],ans:1,exp:"When the Fed BUYS government securities, it injects money into the banking system (increases reserves), which INCREASES the money supply and tends to DECREASE interest rates (easing). Selling does the opposite."},
+  {q:"A trade surplus occurs when",ch:"Ch.19 Economics",opts:["A country's imports exceed its exports","A country's exports exceed its imports","The federal budget runs a surplus","Consumer spending exceeds GDP growth"],ans:1,exp:"Trade surplus = exports > imports (country sends more goods/services out than it receives). Trade deficit = imports > exports. A positive trade balance generally has a favorable effect on a country's currency."},
+  {q:"Growth stocks are characterized by",ch:"Ch.19 Economics",opts:["Paying above-average cash dividends and having stable earnings","Expanding faster than the economy, reinvesting earnings, and paying few or no dividends","Having low price-to-earnings ratios and being favored by contrarian investors","Being stable through recessions with inelastic demand for their products"],ans:1,exp:"Growth stocks expand faster than the economy, focus on reinvesting earnings for further growth, and typically pay few or no dividends. They are higher risk but potentially higher reward than value or income stocks."},
+  {q:"Leading economic indicators are used to",ch:"Ch.19 Economics",opts:["Measure current economic activity that mirrors the economy","Predict near-term economic activity and future business conditions","Measure lagging data that confirms trends after they happen","Calculate the official GDP and inflation statistics"],ans:1,exp:"Leading indicators PREDICT future economic activity (e.g., new orders, interest rate changes, stock market performance). Coincident indicators mirror the economy. Lagging indicators confirm trends after they occur (e.g., unemployment rate)."},
+  // Ch 20 Risks
+  {q:"Unsystematic (non-systematic) risk can be reduced through",ch:"Ch.20 Risks",opts:["Investing only in government securities","Diversification across different companies, industries, and asset classes","Investing only in short-term securities","Holding assets to maturity"],ans:1,exp:"Unsystematic risk (business risk, regulatory risk, etc.) is specific to individual companies or industries. It can be reduced through DIVERSIFICATION. Systematic risk (market risk) CANNOT be diversified away."},
+  {q:"Purchasing power risk (inflation risk) is most significant for investors who hold",ch:"Ch.20 Risks",opts:["Common stocks and equity mutual funds","Gold and silver commodities","Fixed income instruments with fixed payments (bonds, fixed annuities)","Real estate and REITs"],ans:2,exp:"Purchasing power risk affects fixed-income investors most. If inflation rises, the fixed payments from a bond buy less over time. Equities, commodities, and real estate often serve as inflation hedges."},
+  {q:"Opportunity risk is best defined as",ch:"Ch.20 Risks",opts:["The risk that an issuer will default on its obligations","The risk that an investor cannot sell an asset quickly without loss","The risk of missing a better investment return by being committed to a current investment","The risk that changes in interest rates will reduce portfolio value"],ans:2,exp:"Opportunity risk = the risk of missing out on a potentially better investment because your money is already committed elsewhere (e.g., locked in a CD while the market rallies). It's the cost of the choice NOT made."},
+];
+
+let current = 0;
+let answers = new Array(questions.length).fill(null);
+let revealed = new Array(questions.length).fill(false);
+
+function renderQuestion() {
+  const q = questions[current];
+  const selected = answers[current];
+  const isRevealed = revealed[current];
+  const total = questions.length;
+  document.getElementById('progress-text').textContent = `Question ${current+1} of ${total}`;
+  document.getElementById('progress-bar').style.width = ((current+1)/total*100)+'%';
+  let optsHtml = q.opts.map((o,i) => {
+    let cls = 'option';
+    if(isRevealed) {
+      if(i === q.ans) cls += ' reveal';
+      else if(i === selected && selected !== q.ans) cls += ' incorrect';
+    } else if(selected === i) {
+      cls += ' correct';
+    }
+    return `<button class="${cls}" onclick="selectAnswer(${i})" ${isRevealed?'disabled':''}>${String.fromCharCode(65+i)}) ${o}</button>`;
+  }).join('');
+  document.getElementById('question-area').innerHTML = `
+    <div class="question-card">
+      <div class="chapter-label">${q.ch}</div>
+      <div class="question-num">Question ${current+1} of ${total}</div>
+      <div class="question-text">${q.q}</div>
+      ${optsHtml}
+      <div class="explanation ${isRevealed?'show':''}"><strong>Explanation:</strong> ${q.exp}</div>
+    </div>`;
+  document.getElementById('btn-prev').style.display = current > 0 ? '' : 'none';
+  document.getElementById('btn-next').style.display = current < total-1 ? '' : 'none';
+  document.getElementById('btn-finish').style.display = current === total-1 ? '' : 'none';
+}
+
+function selectAnswer(i) {
+  if(revealed[current]) return;
+  answers[current] = i;
+  revealed[current] = true;
+  renderQuestion();
+}
+
+function navigate(dir) {
+  current = Math.max(0, Math.min(questions.length-1, current+dir));
+  renderQuestion();
+}
+
+function finish() {
+  document.getElementById('exam-view').style.display='none';
+  document.getElementById('score-view').style.display='block';
+  let correct = 0;
+  questions.forEach((q,i) => { if(answers[i]===q.ans) correct++; });
+  const pct = Math.round(correct/questions.length*100);
+  document.getElementById('score-pct').textContent = pct+'%';
+  document.getElementById('score-fraction').textContent = `${correct} out of ${questions.length} correct`;
+  const verdict = document.getElementById('score-verdict');
+  if(pct>=70) { verdict.textContent = '✓ PASS — Great work!'; verdict.className='score-verdict pass'; }
+  else { verdict.textContent = '✗ Not yet — Keep studying!'; verdict.className='score-verdict fail'; }
+  let grid = '';
+  questions.forEach((_,i) => {
+    const cls = answers[i]===null ? 'dot-skip' : (answers[i]===questions[i].ans ? 'dot-correct' : 'dot-incorrect');
+    grid += `<div class="review-dot ${cls}" title="Q${i+1}">${i+1}</div>`;
+  });
+  document.getElementById('review-grid').innerHTML = grid;
+}
+
+function reviewAnswers() {
+  document.getElementById('score-card').style.display='none';
+  document.getElementById('review-section').style.display='block';
+  let html = '';
+  questions.forEach((q,i) => {
+    const a = answers[i];
+    const isCorrect = a===q.ans;
+    html += `<div class="question-card">
+      <div class="chapter-label">${q.ch}</div>
+      <div class="question-num">Question ${i+1}</div>
+      <div class="question-text">${q.q}</div>`;
+    q.opts.forEach((o,j) => {
+      let cls = 'option';
+      if(j===q.ans) cls+=' reveal';
+      else if(j===a && !isCorrect) cls+=' incorrect';
+      html += `<button class="${cls}" disabled>${String.fromCharCode(65+j)}) ${o}</button>`;
+    });
+    html += `<div class="explanation show"><strong>Explanation:</strong> ${q.exp}</div></div>`;
+  });
+  document.getElementById('review-questions').innerHTML = html;
+}
+
+function backToScore() {
+  document.getElementById('score-card').style.display='block';
+  document.getElementById('review-section').style.display='none';
+}
+
+function restartExam() {
+  answers = new Array(questions.length).fill(null);
+  revealed = new Array(questions.length).fill(false);
+  current = 0;
+  document.getElementById('exam-view').style.display='block';
+  document.getElementById('score-view').style.display='none';
+  renderQuestion();
+}
+
+renderQuestion();
+</script>
+</body>
+</html>
